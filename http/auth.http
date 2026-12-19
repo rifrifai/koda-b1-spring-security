@@ -1,0 +1,91 @@
+### ============================================================
+### Pengujian REST Client (VS Code: ekstensi "REST Client" oleh Huachao Mao)
+### Jalankan request satu per satu dengan klik "Send Request".
+### Untuk IntelliJ HTTP Client: ganti "{{login.response.body.accessToken}}"
+### dengan variabel yang diset lewat skrip: > {% client.global.set("token", response.body.accessToken); %}
+### ============================================================
+
+@baseUrl = http://localhost:8080
+
+### 1. Register (role otomatis CUSTOMER) -> 201
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "rifai",
+  "email": "rifai@example.com",
+  "password": "Rahasia123",
+  "fullName": "Abdurrohman Rifai"
+}
+
+### 2. Register dengan username yang sama -> 409
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "RIFAI",
+  "email": "lain@example.com",
+  "password": "Rahasia123",
+  "fullName": "Duplikat"
+}
+
+### 3. Register dengan data tidak valid -> 400 (daftar field error)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "a",
+  "email": "bukan-email",
+  "password": "123",
+  "fullName": ""
+}
+
+### 4. Login -> 200 + access token
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "rifai",
+  "password": "Rahasia123"
+}
+
+### 5. Login dengan email (opsional) -> 200
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "rifai@example.com",
+  "password": "Rahasia123"
+}
+
+### 6. Login password salah -> 401
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "rifai",
+  "password": "salah-total"
+}
+
+### 7. Get Current User dengan token -> 200
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### 8. Get Current User tanpa token -> 401
+GET {{baseUrl}}/api/auth/me
+
+### 9. Get Current User dengan token rusak -> 401
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer token.palsu.abc
+
+### 10. Endpoint lain butuh token: tanpa token -> 401
+GET {{baseUrl}}/api/movies
+
+### 11. Endpoint lain dengan token -> 200
+GET {{baseUrl}}/api/movies
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### 12. Jadwal tayang dengan token -> 200
+GET {{baseUrl}}/api/showtimes?size=5&sort=startTime,asc
+Authorization: Bearer {{login.response.body.accessToken}}
